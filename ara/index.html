@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe ??</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #f5f5f5; transition: background 0.3s; }
+body.dark { background: #1e1e1e; color: #fff; }
+.container { text-align: center; max-width: 400px; width: 90%; }
+h1 { margin-bottom: 10px; font-size: 2em; }
+.scoreboard { display: flex; justify-content: space-around; margin-bottom: 20px; font-size: 1.2em; }
+.board { display: grid; grid-template-columns: repeat(3, 100px); gap: 10px; justify-content: center; margin: 0 auto; }
+.cell { width: 100px; height: 100px; background: #fff; display: flex; justify-content: center; align-items: center; font-size: 2.5em; cursor: pointer; transition: 0.3s; border-radius: 10px; }
+.cell:hover { transform: scale(1.1); }
+body.dark .cell { background: #333; }
+.winner { margin-top: 20px; font-size: 1.5em; animation: pop 0.5s ease; }
+@keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+button { margin-top: 15px; padding: 10px 20px; font-size: 1em; cursor: pointer; border: none; border-radius: 5px; background: #4CAF50; color: #fff; transition: 0.3s; }
+button:hover { background: #45a049; }
+.dark-toggle { margin-top: 10px; background: #555; }
+body.dark .dark-toggle { background: #888; color: #000; }
+.mode-select { margin-bottom: 15px; }
+@media(max-width: 500px) {
+  .board { grid-template-columns: repeat(3, 80px); gap: 8px; }
+  .cell { width: 80px; height: 80px; font-size: 2em; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Tic Tac Toe ??</h1>
+
+<div class="mode-select">
+  <label for="mode">Select Mode:</label>
+  <select id="mode">
+    <option value="2player">2 Player</option>
+    <option value="easy">AI Easy</option>
+    <option value="hard">AI Hard</option>
+  </select>
+</div>
+
+<div class="scoreboard">
+  <div>X: <span id="scoreX">0</span></div>
+  <div>O: <span id="scoreO">0</span></div>
+</div>
+
+<div class="board" id="board">
+  <div class="cell" data-index="0"></div>
+  <div class="cell" data-index="1"></div>
+  <div class="cell" data-index="2"></div>
+  <div class="cell" data-index="3"></div>
+  <div class="cell" data-index="4"></div>
+  <div class="cell" data-index="5"></div>
+  <div class="cell" data-index="6"></div>
+  <div class="cell" data-index="7"></div>
+  <div class="cell" data-index="8"></div>
+</div>
+
+<div class="winner" id="winner"></div>
+<button id="reset">Restart Game</button>
+<button id="darkToggle" class="dark-toggle">Toggle Dark Mode</button>
+</div>
+
+<audio id="clickSound" src="https://www.soundjay.com/button/sounds/button-16.mp3"></audio>
+<audio id="winSound" src="https://www.soundjay.com/button/sounds/button-3.mp3"></audio>
+
+<script>
+const boardEl = document.getElementById('board');
+const cells = document.querySelectorAll('.cell');
+const winnerEl = document.getElementById('winner');
+const resetBtn = document.getElementById('reset');
+const scoreXEl = document.getElementById('scoreX');
+const scoreOEl = document.getElementById('scoreO');
+const darkToggle = document.getElementById('darkToggle');
+const modeSelect = document.getElementById('mode');
+
+const clickSound = document.getElementById('clickSound');
+const winSound = document.getElementById('winSound');
+
+let board = Array(9).fill('');
+let currentPlayer = 'X';
+let scores = { X: 0, O: 0 };
+let gameOver = false;
+
+const winningCombinations = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function handleClick(e) {
+  const index = e.target.dataset.index;
+  if(board[index] === '' && !gameOver) {
+    board[index] = currentPlayer;
+    e.target.textContent = currentPlayer;
+    clickSound.play();
+    if(checkWinner()) {
+      winnerEl.textContent = `${currentPlayer} Wins! ??`;
+      winSound.play();
+      scores[currentPlayer]++;
+      updateScores();
+      gameOver = true;
+      return;
+    }
+    if(board.every(cell => cell !== '')) {
+      winnerEl.textContent = `It's a Tie! ??`;
+      gameOver = true;
+      return;
+    }
+
+    // Switch player or AI
+    if(modeSelect.value === '2player') {
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    } else {
+      currentPlayer = 'O';
+      setTimeout(()=> aiMove(modeSelect.value), 300);
+    }
+  }
+}
+
+function checkWinner() {
+  return winningCombinations.some(comb => {
+    if(board[comb[0]] === currentPlayer &&
+       board[comb[1]] === currentPlayer &&
+       board[comb[2]] === currentPlayer) {
+      return true;
+    }
+    return false;
+  });
+}
+
+function updateScores() {
+  scoreXEl.textContent = scores.X;
+  scoreOEl.textContent = scores.O;
+}
+
+function resetGame() {
+  board.fill('');
+  cells.forEach(cell => cell.textContent = '');
+  winnerEl.textContent = '';
+  currentPlayer = 'X';
+  gameOver = false;
+}
+
+function aiMove(difficulty) {
+  let move;
+  if(difficulty === 'easy') {
+    move = emptyCells()[Math.floor(Math.random()*emptyCells().length)];
+  } else if(difficulty === 'hard') {
+    move = minimax(board, 'O').index;
+  }
+  board[move] = 'O';
+  cells[move].textContent = 'O';
+  clickSound.play();
+  if(checkWinner()) {
+    winnerEl.textContent = `O Wins! ??`;
+    winSound.play();
+    scores.O++;
+    updateScores();
+    gameOver = true;
+    return;
+  }
+  if(board.every(cell => cell !== '')) {
+    winnerEl.textContent = `It's a Tie! ??`;
+    gameOver = true;
+    return;
+  }
+  currentPlayer = 'X';
+}
+
+function emptyCells() {
+  return board.map((val,i)=> val === '' ? i : null).filter(i => i !== null);
+}
+
+// Minimax algorithm for hard AI
+function minimax(newBoard, player) {
+  const availSpots = emptyCells();
+
+  if(checkWin(newBoard,'X')) return {score:-10};
+  if(checkWin(newBoard,'O')) return {score:10};
+  if(availSpots.length === 0) return {score:0};
+
+  let moves = [];
+  for(let i of availSpots) {
+    let move = {};
+    move.index = i;
+    newBoard[i] = player;
+
+    if(player === 'O') {
+      let result = minimax(newBoard, 'X');
+      move.score = result.score;
+    } else {
+      let result = minimax(newBoard, 'O');
+      move.score = result.score;
+    }
+
+    newBoard[i] = '';
+    moves.push(move);
+  }
+
+  let bestMove;
+  if(player === 'O') {
+    let bestScore = -Infinity;
+    for(let m of moves) {
+      if(m.score > bestScore) {
+        bestScore = m.score;
+        bestMove = m;
+      }
+    }
+  } else {
+    let bestScore = Infinity;
+    for(let m of moves) {
+      if(m.score < bestScore) {
+        bestScore = m.score;
+        bestMove = m;
+      }
+    }
+  }
+  return bestMove;
+}
+
+function checkWin(boardCheck, player) {
+  return winningCombinations.some(comb => 
+    comb.every(i => boardCheck[i] === player)
+  );
+}
+
+cells.forEach(cell => cell.addEventListener('click', handleClick));
+resetBtn.addEventListener('click', resetGame);
+darkToggle.addEventListener('click', ()=>document.body.classList.toggle('dark'));
+</script>
+</body>
+</html>
